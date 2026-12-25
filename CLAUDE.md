@@ -30,7 +30,7 @@ src/
     UI/                  # WinForms MainForm, WebView2 host, system tray
   D2BotNG.UI/            # React frontend
     src/
-      features/          # Page components (profiles, keys, schedules, characters, items, settings)
+      features/          # Page components (profiles, keys, schedules, characters, items, logs, settings)
       components/
         layout/          # Layout, Sidebar, Header, ConsolePanel
         discord/         # DiscordWebhooksList (shared between profile editor and settings)
@@ -92,6 +92,7 @@ All defined in `protos/*.proto`, implemented in `src/D2BotNG/Services/*ServiceIm
 | **ItemService** | items.proto | ListEntities, Search |
 | **UpdateService** | updates.proto | CheckForUpdate, StartUpdate |
 | **LoggingService** | logging.proto | SetLogLevel, GetLogLevels |
+| **LogFileService** | logfiles.proto | ListLogFiles, ReadLogFile (the manager's log and the engine's per-profile logs; pulled, bounded chunks addressed by byte offset) |
 | **CaptureService** | captures.proto (`d2bot.captures`) | GetCharacter, SearchItems, ResetKills, ResetAreaTime, ForgetCharacter (schema v2 captures, keyed by `CharacterKey` = profile + character name; pulled, not streamed — the selector summaries ride the event stream instead) |
 
 ## Event Architecture
@@ -136,6 +137,7 @@ Frontend uses a single gRPC server-stream for all real-time state:
 - **SettingsMigrator** (`Data/SettingsMigrator.cs`) - Versioned migration for `d2botng.json` (`schema_version`, absent = 0), applied on load up to `CurrentVersion`. Each breaking change archives the old settings shape as a **backend-only proto** in `src/D2BotNG/Legacy/Protos/` (kept out of `protos/`, so it's excluded from the frontend's buf generation) and parses the old file into it — typed and field-tolerant, not raw-JSON poking. v0→v1 recovers the removed `game`/`engine` values, exposed as `SettingsRepository.LegacySettings` for the framework migration. Only the settings file is versioned — the `repeated`-wrapper list files have no place for a version, so their one-off migrations stay in bootstraps
 - **DataWriteGate** (`Data/DataWriteGate.cs`) - Process-wide switch that stops this instance persisting anything (every `FileRepository` save, the d2bs.ini writes, and `SettingsRepository`). Closed by `HandoffManager` *before* it spawns the successor, because the successor signals Adopted at the top of `Main` and only then runs `Migration`/`FrameworkBootstrap` — the predecessor is alive and message-driven throughout. A save rewrites its whole file from an in-memory list the OLD schema parsed, so one run counter arriving in that window silently drops every field the successor just added (this is how an update to the frameworks release could leave every profile with no `framework`, which then never self-healed because the successor's frameworks.json survived). Reopened only when no successor can still be migrating: it exited without signalling, or was never started. A successor that is alive but silent leaves the gate closed — read-only beats two writers on one directory.
 - **Paths** (`Data/Paths.cs`) - Reactive path resolver, subscribes to `SettingsChanged` event. Exposes BasePath, DataDirectory, LegacyDataDirectory (d2bs/mules paths are per-framework now, via `FrameworkPaths`)
+- **LogFileCatalog** / **LogFileReader** (`Data/LogFile*.cs`) - Behind the Logs page. The catalog lists `logs/d2bot-*.log` and each framework's `<d2bs_path>/logs`, and matches file names to profiles (d2bsng: `d2bs-<sanitized profile>.log` plus `.N` when rolled; legacy DLL: `d2bs-<profile>-<date>.log`). Script console output is in the legacy DLL's log; d2bsng (as of 2.7.1) logs engine messages only, so there kolbot's `Polyfill.js` writes it to `<d2bs_path>/kolbot/logs/console-<profile>-<date>.log`. Clients send ids from the listing, never paths, and `.dmp` files are never listed. The reader opens the file per read: a handle held open can keep d2bsng from rolling its log
 - **ScheduleRepository**, **PatchRepository** - Standard FileRepository implementations
 - **Migration** (`Legacy/Models/Migration.cs`) - Static one-time migration from legacy JSONL files (`data/`) to modern protobuf JSON (`data/ng/`). Runs on startup and on base path change. Skips IRC profiles. Separate `MigrateLegacyApi` migrates `server.json` → `LegacyApiSettings`.
 
@@ -198,6 +200,7 @@ Backward-compatible HTTP API for legacy D2Bot# tools (e.g., Limedrop, D2BS scrip
 /profiles/new       ProfileDetailPage (create)
 /profiles/:id       ProfileDetailPage (edit, clone via ?clone query param)
 /keys               KeysPage (key list CRUD, hold/release, usage tracking)
+/logs               LogsPage (list, follow and filter log files; ?profile= and ?file= select)
 /frameworks         FrameworksPage (list + usage; delete)
 /frameworks/new     FrameworkDetailPage (create)
 /frameworks/:id     FrameworkDetailPage (edit — game/d2bs/dll/version, health, cleanup, env vars)

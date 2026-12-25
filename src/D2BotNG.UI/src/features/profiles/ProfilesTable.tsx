@@ -408,6 +408,8 @@ export function ProfilesTable({
           isLocalhost,
           actions,
           onEdit: (p) => navigate(`/profiles/${encodeURIComponent(p.name)}`),
+          onShowLogs: (p) =>
+            navigate(`/logs?profile=${encodeURIComponent(p.name)}`),
           onClone,
           onDelete,
         });

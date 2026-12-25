@@ -59,4 +59,12 @@ public static class FrameworkPaths
     /// <summary>The framework's kolbot/mules directory (item logs).</summary>
     public static string MulesDirectory(this Framework framework) =>
         Path.Combine(framework.D2BsPath, "kolbot", "mules");
+
+    /// <summary>The directory the injected engine writes its logs to.</summary>
+    public static string LogsDirectory(this Framework framework) =>
+        Path.Combine(framework.D2BsPath, "logs");
+
+    /// <summary>The directory kolbot's scripts write their logs to.</summary>
+    public static string ScriptLogsDirectory(this Framework framework) =>
+        Path.Combine(framework.D2BsPath, "kolbot", "logs");
 }

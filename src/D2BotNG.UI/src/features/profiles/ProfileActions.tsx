@@ -23,6 +23,7 @@ import {
   LockOpenIcon,
   CalendarIcon,
   CalendarDaysIcon,
+  DocumentTextIcon,
   TrashIcon,
   PencilSquareIcon,
 } from "@heroicons/react/24/outline";
@@ -40,6 +41,7 @@ export interface BuildSingleParams {
   isLocalhost: boolean;
   actions: ReturnType<typeof useProfileActions>;
   onEdit: (profile: Profile) => void;
+  onShowLogs: (profile: Profile) => void;
   onClone: (profile: Profile) => void;
   onDelete: (profile: Profile) => void;
 }
@@ -59,6 +61,7 @@ export function buildSingleProfileActionItems({
   isLocalhost,
   actions,
   onEdit,
+  onShowLogs,
   onClone,
   onDelete,
 }: BuildSingleParams): DropdownItem[] {
@@ -73,6 +76,11 @@ export function buildSingleProfileActionItems({
       label: "Edit",
       icon: PencilSquareIcon,
       onClick: () => onEdit(profile),
+    },
+    {
+      label: "Show Logs",
+      icon: DocumentTextIcon,
+      onClick: () => onShowLogs(profile),
     },
     // Show Start/Stop based on state machine — Error state gets both
     ...(canStart(state)
@@ -333,6 +341,7 @@ export function useProfileActionItems({
     isLocalhost,
     actions,
     onEdit: (p) => navigate(`/profiles/${encodeURIComponent(p.name)}`),
+    onShowLogs: (p) => navigate(`/logs?profile=${encodeURIComponent(p.name)}`),
     onClone,
     onDelete,
   });

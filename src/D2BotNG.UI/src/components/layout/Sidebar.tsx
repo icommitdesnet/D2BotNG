@@ -6,6 +6,7 @@ import {
   GlobeAltIcon,
   CommandLineIcon,
   ClockIcon,
+  DocumentTextIcon,
   UserIcon,
   Cog6ToothIcon,
   InformationCircleIcon,
@@ -21,6 +22,7 @@ export const NAV_ITEMS = [
   { name: "Schedules", href: "/schedules", icon: ClockIcon },
   { name: "Proxies", href: "/proxies", icon: GlobeAltIcon },
   { name: "Frameworks", href: "/frameworks", icon: CommandLineIcon },
+  { name: "Logs", href: "/logs", icon: DocumentTextIcon },
   { name: "Settings", href: "/settings", icon: Cog6ToothIcon },
 ];
 
