@@ -20,6 +20,7 @@ import { ScheduleService } from "../generated/schedules_pb";
 import { SettingsService, FileService } from "../generated/settings_pb";
 import { UpdateService } from "../generated/updates_pb";
 import { LoggingService } from "../generated/logging_pb";
+import { LogFileService } from "../generated/logfiles_pb";
 import { CharacterService } from "../generated/characters_pb";
 import { CaptureService } from "../generated/captures_pb";
 
@@ -195,6 +196,12 @@ export const captureClient = createClient(CaptureService, commandTransport);
  * - Get/Set per-logger log levels for UI console
  */
 export const loggingClient = createClient(LoggingService, commandTransport);
+
+/**
+ * Log file client
+ * - List and read the manager's and the engine's log files (pulled, not streamed)
+ */
+export const logFileClient = createClient(LogFileService, commandTransport);
 
 /**
  * Character analytics client

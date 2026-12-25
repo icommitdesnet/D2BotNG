@@ -14,6 +14,7 @@ import { ProxiesPage } from "@/features/proxies";
 import { FrameworksPage, FrameworkDetailPage } from "@/features/frameworks";
 import { SchedulesPage } from "@/features/schedules";
 import { CharactersPage } from "@/features/characters";
+import { LogsPage } from "@/features/logs";
 import { SettingsPage } from "@/features/settings";
 import { useEventStream } from "@/hooks/useEventStream";
 import { useAuthStore } from "@/lib/auth";
@@ -65,6 +66,7 @@ export default function App() {
           </Route>
           <Route path="schedules" element={<SchedulesPage />} />
           <Route path="characters" element={<CharactersPage />} />
+          <Route path="logs" element={<LogsPage />} />
           <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Routes>

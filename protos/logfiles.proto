@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package d2bot;
+
+option csharp_namespace = "D2BotNG.Core.Protos";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+// Read-only access to the log files on the server: the manager's own, and the ones the injected
+// engine writes per profile. Pulled rather than streamed: a followed log is far too much data to
+// push to every connected client.
+service LogFileService {
+  rpc ListLogFiles(google.protobuf.Empty) returns (ListLogFilesResponse);
+  rpc ReadLogFile(ReadLogFileRequest) returns (LogChunk);
+}
+
+enum LogFileKind {
+  LOG_FILE_KIND_MANAGER = 0; // D2BotNG's own log
+  LOG_FILE_KIND_ENGINE = 1;  // The injected DLL's log. The legacy DLL includes script console output, d2bsng does not
+  LOG_FILE_KIND_CRASH = 2;   // Crash and hang reports
+  LOG_FILE_KIND_SCRIPT = 3;  // Script console output, written by kolbot when it runs on d2bsng
+}
+
+message LogFile {
+  string id = 1;        // Opaque; pass back to ReadLogFile
+  string name = 2;      // File name
+  LogFileKind kind = 3;
+  string framework = 4; // Empty for the manager's log
+  string profile = 5;   // Empty when the file name matches no existing profile
+  int64 size = 6;
+  google.protobuf.Timestamp modified = 7;
+}
+
+message ListLogFilesResponse {
+  repeated LogFile files = 1; // Newest first
+}
+
+message ReadLogFileRequest {
+  string id = 1;
+  // Byte offsets, as returned in LogChunk. None set = the end of the file.
+  oneof position {
+    int64 from_offset = 2;   // Text added since this offset
+    int64 before_offset = 3; // The text leading up to this offset
+  }
+}
+
+// A bounded run of whole lines.
+message LogChunk {
+  string text = 1;
+  int64 start_offset = 2;
+  int64 end_offset = 3;
+  int64 file_size = 4;
+  // The file is shorter than from_offset, so it was rolled or cleared. The chunk is the end of
+  // the new file and replaces everything read before.
+  bool reset = 5;
+  // Unfinished last line, not counted in end_offset: it is returned again once it is complete.
+  string partial_line = 6;
+}

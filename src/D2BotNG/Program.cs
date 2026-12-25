@@ -36,6 +36,9 @@ internal static class Program
         Timeout = TimeSpan.FromSeconds(2)
     };
 
+    // Relative to the working directory; resolved once so the log writer and the log viewer agree.
+    private static readonly string LogDirectory = Path.GetFullPath("logs");
+
     [STAThread]
     private static void Main(string[] args)
     {
@@ -59,7 +62,7 @@ internal static class Program
             .MinimumLevel.Override("System.Net.Http.HttpClient", LogEventLevel.Warning)
             .Filter.With<LoggerRegistry>()
             .WriteTo.Async(a => a.Console())
-            .WriteTo.Async(a => a.File("logs/d2bot-.log", rollingInterval: RollingInterval.Day))
+            .WriteTo.Async(a => a.File(Path.Combine(LogDirectory, "d2bot-.log"), rollingInterval: RollingInterval.Day))
             .WriteTo.MessageService()
             .CreateLogger();
 
@@ -391,6 +394,10 @@ internal static class Program
         services.AddSingleton<PatchRepository>();
         services.AddSingleton<CharacterRepository>();
 
+        // Add log file access (manager and engine logs)
+        services.AddSingleton(new ManagerLogDirectory(LogDirectory));
+        services.AddSingleton<LogFileCatalog>();
+
         // Add Windows integration services
         services.AddSingleton<DaclOverwriter>();
         services.AddSingleton<GameLauncher>();
@@ -508,6 +515,7 @@ internal static class Program
         app.MapGrpcService<UpdateServiceImpl>().EnableGrpcWeb();
         app.MapGrpcService<ItemServiceImpl>().EnableGrpcWeb();
         app.MapGrpcService<LoggingServiceImpl>().EnableGrpcWeb();
+        app.MapGrpcService<LogFileServiceImpl>().EnableGrpcWeb();
         app.MapGrpcService<CharacterServiceImpl>().EnableGrpcWeb();
         app.MapGrpcService<CaptureServiceImpl>().EnableGrpcWeb();
 
